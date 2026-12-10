@@ -6,7 +6,6 @@ import os
 import json
 from datetime import datetime
 
-# Expanded Sector & Industry Map
 KNOWN_SECTORS = {
     "RELIANCE": "Energy", "ONGC": "Energy", "BPCL": "Energy", "IOC": "Energy", "GAIL": "Energy", "HINDPETRO": "Energy", "OIL": "Energy", "PETRONET": "Energy", "MGL": "Energy", "IGL": "Energy", "GUJGASLTD": "Energy", "GSPL": "Energy", "MRPL": "Energy", "CHENNPETRO": "Energy", "CASTROLIND": "Energy",
     "TCS": "IT", "INFY": "IT", "WIPRO": "IT", "HCLTECH": "IT", "TECHM": "IT", "LTIM": "IT", "PERSISTENT": "IT", "COFORGE": "IT", "MPHASIS": "IT", "LTTS": "IT", "KPITTECH": "IT", "TATAELXSI": "IT", "OFSS": "IT", "CYIENT": "IT", "ZENSARTECH": "IT", "BSOFT": "IT", "SONATSOFTW": "IT", "HAPPSTMNDS": "IT", "TANLA": "IT", "INTELLECT": "IT", "NEWGEN": "IT", "MASTEK": "IT",
@@ -21,7 +20,7 @@ KNOWN_SECTORS = {
     "HAL": "Defence", "BEL": "Defence", "MAZDOCK": "Defence", "BDL": "Defence", "COCHINSHIP": "Defence", "GRSE": "Defence", "PARAS": "Defence", "DATAPATTNS": "Defence", "MTARTECH": "Defence", "SOLARINDS": "Defence", "ASTRAZEN": "Defence", "ZENTEC": "Defence",
     "DLF": "Realty", "GODREJPROP": "Realty", "LODHA": "Realty", "OBEROIRLTY": "Realty", "PRESTIGE": "Realty", "PHOENIXLTD": "Realty", "BRIGADE": "Realty", "SOBHA": "Realty", "NBCC": "Realty", "ANANTRAJ": "Realty",
     "LT": "Infra", "ADANIPORTS": "Infra", "RVNL": "Infra", "IRCON": "Infra", "RAILTEL": "Infra", "RITES": "Infra", "TITAGARH": "Infra", "TEXRAIL": "Infra", "KEC": "Infra", "KALPATPOWR": "Infra", "NCC": "Infra", "PNCINFRA": "Infra", "IRB": "Infra", "GMRINFRA": "Infra", "CONCOR": "Infra",
-    "POLYCAB": "Capital Goods", "KEI": "Capital Goods", "SIEMENS": "Capital Goods", "ABB": "Capital Goods", "CGPOWER": "Capital Goods", "BHEL": "Capital Goods", "CUMMINSIND": "Capital Goods", "THERMAX": "Capital Goods", "SUZLON": "Capital Goods", "TRITURBINE": "Capital Goods", "ELGIEQUIP": "Capital Goods", "CARBORUNIV": "Capital Goods", "GRINDWELL": "Capital Goods", "AIAENG": "Capital Goods", "TIMKEN": "Capital Goods", "SCHAEFFLER": "Capital Goods", "SKFINDIA": "Capital Goods", "APARINDS": "Capital Goods",
+    "POLYCAB": "Capital Goods", "KEI": "Capital Goods", "SIEMENS": "Capital Goods", "ABB": "Capital Goods", "CGPOWER": "Capital Goods", "BHEL": "Capital Goods", "CUMMINSIND": "Capital Goods", "THERMAX": "Capital Goods", "TRITURBINE": "Capital Goods", "ELGIEQUIP": "Capital Goods", "CARBORUNIV": "Capital Goods", "GRINDWELL": "Capital Goods", "AIAENG": "Capital Goods", "TIMKEN": "Capital Goods", "SCHAEFFLER": "Capital Goods", "SKFINDIA": "Capital Goods", "APARINDS": "Capital Goods",
     "PIDILITIND": "Chemicals", "SRF": "Chemicals", "PIIND": "Chemicals", "DEEPAKNTR": "Chemicals", "NAVINFLUOR": "Chemicals", "AARTIIND": "Chemicals", "ATUL": "Chemicals", "TATACHEM": "Chemicals", "FLUOROCHEM": "Chemicals", "CLEAN": "Chemicals", "FINEORG": "Chemicals", "VINATIORGA": "Chemicals", "ALKYLAMINE": "Chemicals", "BALAMINES": "Chemicals", "CHAMBLFERT": "Chemicals", "COROMANDEL": "Chemicals", "GNFC": "Chemicals", "GSFC": "Chemicals",
     "DIXON": "Electronics", "KAYNES": "Electronics", "AMBER": "Electronics", "PGEL": "Electronics", "SYRMA": "Electronics", "AVALON": "Electronics", "CENTUM": "Electronics",
     "TRENT": "Retail", "DMART": "Retail", "TITAN": "Consumer", "ASIANPAINT": "Consumer", "HAVELLS": "Consumer", "VOLTAS": "Consumer", "BLUESTARCO": "Consumer", "CROMPTON": "Consumer", "WHIRLPOOL": "Consumer", "BATAINDIA": "Consumer", "METROBRAND": "Consumer", "PAGEIND": "Consumer", "MANYAVAR": "Consumer", "KALYANKJIL": "Consumer", "SENCO": "Consumer",
@@ -51,12 +50,10 @@ def send_telegram_alert(summary_text):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
-        print("Telegram credentials not set; skipping alert.")
         return
     try:
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         requests.post(url, json={"chat_id": chat_id, "text": summary_text, "parse_mode": "HTML"}, timeout=10)
-        print("Telegram alert sent!")
     except Exception as e:
         print(f"Telegram error: {e}")
 
@@ -65,6 +62,7 @@ nifty_df = yf.download("^NSEI", period="1y", interval="1d", progress=False)
 if isinstance(nifty_df.columns, pd.MultiIndex):
     nifty_df.columns = nifty_df.columns.get_level_values(0)
 
+nifty_close_map = {idx.strftime('%Y-%m-%d'): float(val) for idx, val in nifty_df['Close'].items()}
 nifty_ret_3m = (nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-63] - 1) if len(nifty_df) > 63 else 0
 nifty_ret_6m = (nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-126] - 1) if len(nifty_df) > 126 else 0
 
@@ -79,8 +77,7 @@ for start in range(0, len(yf_symbols), batch_size):
     print(f"Processing batch {start + 1} to {min(start + batch_size, len(yf_symbols))}...")
     try:
         data = yf.download(batch, period="1y", interval="1d", group_by="ticker", progress=False, threads=True)
-    except Exception as e:
-        print(f"Batch error: {e}")
+    except Exception:
         continue
 
     for yf_sym in batch:
@@ -95,6 +92,7 @@ for start in range(0, len(yf_symbols), batch_size):
             close = df['Close']
             high = df['High']
             low = df['Low']
+            open_p = df['Open']
             vol = df['Volume']
 
             c0 = float(close.iloc[-1])
@@ -112,7 +110,12 @@ for start in range(0, len(yf_symbols), batch_size):
             loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
             rsi = 100 - (100 / (1 + (gain / loss)))
 
+            # ADR% (20-day Average Daily Range %)
+            daily_range_pct = ((high - low) / close) * 100
+            adr_pct = float(daily_range_pct.rolling(20).mean().iloc[-1])
+
             c1 = float(close.iloc[-2])
+            o0 = float(open_p.iloc[-1])
             h0, h1 = float(high.iloc[-1]), float(high.iloc[-2])
             l0, l1 = float(low.iloc[-1]), float(low.iloc[-2])
             v0 = float(vol.iloc[-1])
@@ -122,6 +125,7 @@ for start in range(0, len(yf_symbols), batch_size):
             r0 = float(rsi.iloc[-1])
 
             change_pct = ((c0 - c1) / c1) * 100
+            gap_pct = ((o0 - c1) / c1) * 100
             vol_ratio = (v0 / v_avg20) if v_avg20 > 0 else 0
             high_52w = float(high.max())
             dist_52w = ((high_52w - c0) / high_52w) * 100
@@ -139,16 +143,24 @@ for start in range(0, len(yf_symbols), batch_size):
             down_vols = last10[last10['Close'] < last10['Open']]['Volume']
             max_down_vol = float(down_vols.max()) if len(down_vols) > 0 else 0
             pocket_pivot = bool(c0 > c1 and v0 > max_down_vol and max_down_vol > 0)
+            gap_up_vol = bool(gap_pct >= 1.5 and vol_ratio >= 1.5 and c0 >= o0)
 
-            # Daily Chart (last 70 bars)
+            # Daily Chart (last 65 bars) + Normalized RS Line vs Nifty
             chart_d = []
-            sub = df.tail(70)
-            sub_e20, sub_e50, sub_e200 = ema20.tail(70), ema50.tail(70), ema200.tail(70)
+            sub = df.tail(65)
+            sub_e20, sub_e50, sub_e200 = ema20.tail(65), ema50.tail(65), ema200.tail(65)
+            base_nifty = nifty_close_map.get(sub.index[0].strftime('%Y-%m-%d'), float(nifty_df['Close'].iloc[-65]))
+            base_stock = float(sub['Close'].iloc[0])
+
             for i in range(len(sub)):
                 idx = sub.index[i]
+                dt_str = idx.strftime('%Y-%m-%d')
                 row = sub.iloc[i]
+                n_close = nifty_close_map.get(dt_str, base_nifty)
+                # Normalized RS line scaled to stock price range for clean overlay
+                rs_line_val = (float(row['Close']) / n_close) * (base_nifty / base_stock) * base_stock
                 chart_d.append({
-                    "time": idx.strftime('%Y-%m-%d'),
+                    "time": dt_str,
                     "open": round(float(row['Open']), 2),
                     "high": round(float(row['High']), 2),
                     "low": round(float(row['Low']), 2),
@@ -156,10 +168,11 @@ for start in range(0, len(yf_symbols), batch_size):
                     "volume": int(row['Volume']),
                     "e20": round(float(sub_e20.iloc[i]), 2),
                     "e50": round(float(sub_e50.iloc[i]), 2),
-                    "e200": round(float(sub_e200.iloc[i]), 2)
+                    "e200": round(float(sub_e200.iloc[i]), 2),
+                    "rs": round(rs_line_val, 2)
                 })
 
-            # Weekly Chart (resampled W-FRI, ~52 weeks)
+            # Weekly Chart
             w_df = df.resample('W-FRI').agg({'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
             w_e10 = w_df['Close'].ewm(span=10, adjust=False).mean()
             w_e30 = w_df['Close'].ewm(span=30, adjust=False).mean()
@@ -176,7 +189,8 @@ for start in range(0, len(yf_symbols), batch_size):
                     "volume": int(row['Volume']),
                     "e20": round(float(w_e10.iloc[i]), 2),
                     "e50": round(float(w_e30.iloc[i]), 2),
-                    "e200": round(float(w_e30.iloc[i]), 2)
+                    "e200": round(float(w_e30.iloc[i]), 2),
+                    "rs": round(float(row['Close']), 2)
                 })
 
             raw_results.append({
@@ -184,6 +198,8 @@ for start in range(0, len(yf_symbols), batch_size):
                 "sector": KNOWN_SECTORS.get(clean_sym, "Broader Market"),
                 "close": round(c0, 2),
                 "change_pct": round(change_pct, 2),
+                "gap_pct": round(gap_pct, 2),
+                "adr_pct": round(adr_pct, 2),
                 "rsi": round(r0, 1),
                 "ema_20": round(e20, 2),
                 "ema_50": round(e50, 2),
@@ -195,13 +211,13 @@ for start in range(0, len(yf_symbols), batch_size):
                 "inside_bar": inside_bar,
                 "tight_vcp": tight_vcp,
                 "pocket_pivot": pocket_pivot,
+                "gap_up_vol": gap_up_vol,
                 "chart": chart_d,
                 "chart_w": chart_w
             })
         except Exception:
             continue
 
-# 1-99 RS Rating across ENTIRE NSE
 raw_results.sort(key=lambda x: x["rs_raw"])
 total = len(raw_results)
 for idx, item in enumerate(raw_results):
@@ -210,7 +226,6 @@ for idx, item in enumerate(raw_results):
 
 raw_results.sort(key=lambda x: x["rs_rating"], reverse=True)
 
-# Market Breadth Calculations
 advances = sum(1 for s in raw_results if s["change_pct"] > 0)
 declines = sum(1 for s in raw_results if s["change_pct"] < 0)
 above_50 = round((sum(1 for s in raw_results if s["close"] > s["ema_50"]) / total) * 100, 1) if total else 0
@@ -231,13 +246,12 @@ output = {
 with open("stocks_data.json", "w") as f:
     json.dump(output, f)
 
-# Prepare Top Breakout Summary for Optional Telegram Bot
 top_breakouts = [s for s in raw_results if s["stage2"] and s["rs_rating"] >= 85 and s["vol_ratio"] >= 1.5][:8]
 if top_breakouts:
     lines = [f"⚡ <b>MantisPro EOD Breakouts ({output['updated_at']})</b>",
              f"📊 Market Breadth: {above_50}% &gt; 50EMA | Adv: {advances} / Dec: {declines}\n"]
     for s in top_breakouts:
-        lines.append(f"• <b>{s['symbol']}</b> ({s['sector']}) — ₹{s['close']} ({s['change_pct']:+}%) | RS: {s['rs_rating']} | Vol: {s['vol_ratio']}x")
+        lines.append(f"• <b>{s['symbol']}</b> ({s['sector']}) — ₹{s['close']} ({s['change_pct']:+}%) | RS: {s['rs_rating']} | ADR: {s['adr_pct']}%")
     send_telegram_alert("\n".join(lines))
 
-print(f"Success! Saved {total} NSE stocks with Market Breadth & Weekly charts.")
+print(f"Success! Saved {total} NSE stocks with RS Line, ADR%, and Market Breadth.")
