@@ -2,44 +2,34 @@ import yfinance as yf
 import pandas as pd
 import requests
 import io
+import os
 import json
 from datetime import datetime
 
-# Known Sector Map (Baaki sabhi NSE stocks automatic 'NSE Equity' me aayenge)
+# Expanded Sector & Industry Map
 KNOWN_SECTORS = {
-    "RELIANCE": "Energy", "TCS": "IT", "HDFCBANK": "Banking", "ICICIBANK": "Banking",
-    "INFY": "IT", "SBIN": "Banking", "BHARTIARTL": "Telecom", "ITC": "FMCG",
-    "LT": "Infra", "HINDUNILVR": "FMCG", "TATAMOTORS": "Auto", "AXISBANK": "Banking",
-    "SUNPHARMA": "Pharma", "MARUTI": "Auto", "TITAN": "Consumer", "BAJFINANCE": "Finance",
-    "NTPC": "Power", "ONGC": "Energy", "ADANIENT": "Conglomerate", "WIPRO": "IT",
-    "M&M": "Auto", "KOTAKBANK": "Banking", "ULTRACEMCO": "Cement", "ADANIPORTS": "Infra",
-    "POWERGRID": "Power", "COALINDIA": "Metals", "TATASTEEL": "Metals", "JSWSTEEL": "Metals",
-    "BAJAJFINSV": "Finance", "HCLTECH": "IT", "TECHM": "IT", "ASIANPAINT": "Consumer",
-    "DRREDDY": "Pharma", "CIPLA": "Pharma", "APOLLOHOSP": "Healthcare", "DIVISLAB": "Pharma",
-    "EICHERMOT": "Auto", "BAJAJ-AUTO": "Auto", "HEROMOTOCO": "Auto", "GRASIM": "Cement",
-    "HINDALCO": "Metals", "INDUSINDBK": "Banking", "NESTLEIND": "FMCG", "BRITANNIA": "FMCG",
-    "TATACONSUM": "FMCG", "BPCL": "Energy", "IOC": "Energy", "GAIL": "Energy",
-    "HAL": "Defence", "BEL": "Defence", "MAZDOCK": "Defence", "BDL": "Defence",
-    "COCHINSHIP": "Defence", "GRSE": "Defence", "PARAS": "Defence", "DATAPATTNS": "Defence",
-    "TRENT": "Retail", "ZOMATO": "Tech", "DMART": "Retail", "NYKAA": "Tech", "PAYTM": "Tech",
-    "POLICYBZR": "Tech", "SWIGGY": "Tech", "DLF": "Realty", "GODREJPROP": "Realty",
-    "LODHA": "Realty", "OBEROIRLTY": "Realty", "PRESTIGE": "Realty", "PHOENIXLTD": "Realty",
-    "CHOLAFIN": "Finance", "SHRIRAMFIN": "Finance", "MUTHOOTFIN": "Finance", "PFC": "Finance",
-    "RECLTD": "Finance", "IRFC": "Finance", "JIOFIN": "Finance", "BSE": "Finance", "CDSL": "Finance",
-    "MCX": "Finance", "ANGELONE": "Finance", "IRCTC": "Travel", "INDIGO": "Aviation",
-    "HAVELLS": "Consumer", "POLYCAB": "Capital Goods", "KEI": "Capital Goods",
-    "SIEMENS": "Capital Goods", "ABB": "Capital Goods", "CGPOWER": "Capital Goods",
-    "BHEL": "Capital Goods", "CUMMINSIND": "Capital Goods", "THERMAX": "Capital Goods",
-    "SUZLON": "Power", "TATAPOWER": "Power", "NHPC": "Power", "SJVN": "Power",
-    "ADANIPOWER": "Power", "TORNTPOWER": "Power", "JSWENERGY": "Power", "IREDA": "Power",
-    "WAAREEENER": "Power", "PREMIERENE": "Power", "DIXON": "Electronics", "KAYNES": "Electronics",
-    "AMBER": "Electronics", "PGEL": "Electronics", "PERSISTENT": "IT", "COFORGE": "IT",
-    "MPHASIS": "IT", "LTTS": "IT", "LTIM": "IT", "KPITTECH": "IT", "TATAELXSI": "IT",
-    "VBL": "FMCG", "PIDILITIND": "Chemicals", "SRF": "Chemicals", "PIIND": "Chemicals",
-    "DEEPAKNTR": "Chemicals", "NAVINFLUOR": "Chemicals", "VEDL": "Metals", "SAIL": "Metals",
-    "NMDC": "Metals", "NATIONALUM": "Metals", "HINDCOPPER": "Metals", "BANKBARODA": "Banking",
-    "PNB": "Banking", "CANBK": "Banking", "UNIONBANK": "Banking", "INDIANB": "Banking",
-    "FEDERALBNK": "Banking", "IDFCFIRSTB": "Banking", "AUBANK": "Banking", "YESBANK": "Banking"
+    "RELIANCE": "Energy", "ONGC": "Energy", "BPCL": "Energy", "IOC": "Energy", "GAIL": "Energy", "HINDPETRO": "Energy", "OIL": "Energy", "PETRONET": "Energy", "MGL": "Energy", "IGL": "Energy", "GUJGASLTD": "Energy", "GSPL": "Energy", "MRPL": "Energy", "CHENNPETRO": "Energy", "CASTROLIND": "Energy",
+    "TCS": "IT", "INFY": "IT", "WIPRO": "IT", "HCLTECH": "IT", "TECHM": "IT", "LTIM": "IT", "PERSISTENT": "IT", "COFORGE": "IT", "MPHASIS": "IT", "LTTS": "IT", "KPITTECH": "IT", "TATAELXSI": "IT", "OFSS": "IT", "CYIENT": "IT", "ZENSARTECH": "IT", "BSOFT": "IT", "SONATSOFTW": "IT", "HAPPSTMNDS": "IT", "TANLA": "IT", "INTELLECT": "IT", "NEWGEN": "IT", "MASTEK": "IT",
+    "HDFCBANK": "Banking", "ICICIBANK": "Banking", "SBIN": "Banking", "AXISBANK": "Banking", "KOTAKBANK": "Banking", "INDUSINDBK": "Banking", "BANKBARODA": "Banking", "PNB": "Banking", "CANBK": "Banking", "UNIONBANK": "Banking", "INDIANB": "Banking", "FEDERALBNK": "Banking", "IDFCFIRSTB": "Banking", "AUBANK": "Banking", "YESBANK": "Banking", "BANDHANBNK": "Banking", "RBLBANK": "Banking", "KARURVYSYA": "Banking", "CUB": "Banking", "UCOBANK": "Banking", "CENTRALBK": "Banking", "IOB": "Banking", "MAHABANK": "Banking", "PSB": "Banking",
+    "BAJFINANCE": "Finance", "BAJAJFINSV": "Finance", "CHOLAFIN": "Finance", "SHRIRAMFIN": "Finance", "MUTHOOTFIN": "Finance", "PFC": "Finance", "RECLTD": "Finance", "IRFC": "Finance", "JIOFIN": "Finance", "BSE": "Finance", "CDSL": "Finance", "MCX": "Finance", "ANGELONE": "Finance", "MOTILALOFS": "Finance", "ISEC": "Finance", "CAMS": "Finance", "KFINTECH": "Finance", "LICHSGFIN": "Finance", "M&MFIN": "Finance", "LTF": "Finance", "POONAWALLA": "Finance", "HUDCO": "Finance", "MANAPPURAM": "Finance", "SBICARD": "Finance", "HDFCLIFE": "Finance", "SBILIFE": "Finance", "ICICIGI": "Finance", "LICI": "Finance",
+    "TATAMOTORS": "Auto", "MARUTI": "Auto", "M&M": "Auto", "EICHERMOT": "Auto", "BAJAJ-AUTO": "Auto", "HEROMOTOCO": "Auto", "TVSMOTOR": "Auto", "ASHOKLEY": "Auto", "ESCORTS": "Auto", "BHARATFORG": "Auto", "MOTHERSON": "Auto", "SONACOMS": "Auto", "BALKRISIND": "Auto", "MRF": "Auto", "APOLLOTYRE": "Auto", "CEATLTD": "Auto", "EXIDEIND": "Auto", "ARE&M": "Auto", "ENDURANCE": "Auto", "UNO-MINDA": "Auto",
+    "SUNPHARMA": "Pharma", "DRREDDY": "Pharma", "CIPLA": "Pharma", "DIVISLAB": "Pharma", "LUPIN": "Pharma", "AUROPHARMA": "Pharma", "TORNTPHARM": "Pharma", "ALKEM": "Pharma", "ZYDUSLIFE": "Pharma", "BIOCON": "Pharma", "GLENMARK": "Pharma", "IPCALAB": "Pharma", "LAURUSLABS": "Pharma", "GRANULES": "Pharma", "NATCOPHARM": "Pharma", "ABBOTINDIA": "Pharma", "SANOFI": "Pharma", "GLAXO": "Pharma", "AJANTPHARM": "Pharma", "JBCHEPHARM": "Pharma", "MANKIND": "Pharma",
+    "APOLLOHOSP": "Healthcare", "MAXHEALTH": "Healthcare", "FORTIS": "Healthcare", "MEDANTA": "Healthcare", "NH": "Healthcare", "ASTERDM": "Healthcare", "LALPATHLAB": "Healthcare", "METROPOLIS": "Healthcare", "SYNGENE": "Healthcare",
+    "ITC": "FMCG", "HINDUNILVR": "FMCG", "NESTLEIND": "FMCG", "BRITANNIA": "FMCG", "TATACONSUM": "FMCG", "VBL": "FMCG", "UBL": "FMCG", "UNITDSPR": "FMCG", "DABUR": "FMCG", "MARICO": "FMCG", "GODREJCP": "FMCG", "COLPAL": "FMCG", "EMAMILTD": "FMCG", "RADICO": "FMCG", "BIKAJI": "FMCG", "PATANJALI": "FMCG",
+    "NTPC": "Power", "POWERGRID": "Power", "SUZLON": "Power", "TATAPOWER": "Power", "NHPC": "Power", "SJVN": "Power", "ADANIPOWER": "Power", "TORNTPOWER": "Power", "JSWENERGY": "Power", "IREDA": "Power", "WAAREEENER": "Power", "PREMIERENE": "Power", "CESC": "Power", "INOXWIND": "Power", "NLCINDIA": "Power",
+    "COALINDIA": "Metals", "TATASTEEL": "Metals", "JSWSTEEL": "Metals", "HINDALCO": "Metals", "JINDALSTEL": "Metals", "VEDL": "Metals", "SAIL": "Metals", "NMDC": "Metals", "NATIONALUM": "Metals", "HINDCOPPER": "Metals", "APLAPOLLO": "Metals", "JSL": "Metals", "WELCORP": "Metals", "RATNAMANI": "Metals",
+    "HAL": "Defence", "BEL": "Defence", "MAZDOCK": "Defence", "BDL": "Defence", "COCHINSHIP": "Defence", "GRSE": "Defence", "PARAS": "Defence", "DATAPATTNS": "Defence", "MTARTECH": "Defence", "SOLARINDS": "Defence", "ASTRAZEN": "Defence", "ZENTEC": "Defence",
+    "DLF": "Realty", "GODREJPROP": "Realty", "LODHA": "Realty", "OBEROIRLTY": "Realty", "PRESTIGE": "Realty", "PHOENIXLTD": "Realty", "BRIGADE": "Realty", "SOBHA": "Realty", "NBCC": "Realty", "ANANTRAJ": "Realty",
+    "LT": "Infra", "ADANIPORTS": "Infra", "RVNL": "Infra", "IRCON": "Infra", "RAILTEL": "Infra", "RITES": "Infra", "TITAGARH": "Infra", "TEXRAIL": "Infra", "KEC": "Infra", "KALPATPOWR": "Infra", "NCC": "Infra", "PNCINFRA": "Infra", "IRB": "Infra", "GMRINFRA": "Infra", "CONCOR": "Infra",
+    "POLYCAB": "Capital Goods", "KEI": "Capital Goods", "SIEMENS": "Capital Goods", "ABB": "Capital Goods", "CGPOWER": "Capital Goods", "BHEL": "Capital Goods", "CUMMINSIND": "Capital Goods", "THERMAX": "Capital Goods", "SUZLON": "Capital Goods", "TRITURBINE": "Capital Goods", "ELGIEQUIP": "Capital Goods", "CARBORUNIV": "Capital Goods", "GRINDWELL": "Capital Goods", "AIAENG": "Capital Goods", "TIMKEN": "Capital Goods", "SCHAEFFLER": "Capital Goods", "SKFINDIA": "Capital Goods", "APARINDS": "Capital Goods",
+    "PIDILITIND": "Chemicals", "SRF": "Chemicals", "PIIND": "Chemicals", "DEEPAKNTR": "Chemicals", "NAVINFLUOR": "Chemicals", "AARTIIND": "Chemicals", "ATUL": "Chemicals", "TATACHEM": "Chemicals", "FLUOROCHEM": "Chemicals", "CLEAN": "Chemicals", "FINEORG": "Chemicals", "VINATIORGA": "Chemicals", "ALKYLAMINE": "Chemicals", "BALAMINES": "Chemicals", "CHAMBLFERT": "Chemicals", "COROMANDEL": "Chemicals", "GNFC": "Chemicals", "GSFC": "Chemicals",
+    "DIXON": "Electronics", "KAYNES": "Electronics", "AMBER": "Electronics", "PGEL": "Electronics", "SYRMA": "Electronics", "AVALON": "Electronics", "CENTUM": "Electronics",
+    "TRENT": "Retail", "DMART": "Retail", "TITAN": "Consumer", "ASIANPAINT": "Consumer", "HAVELLS": "Consumer", "VOLTAS": "Consumer", "BLUESTARCO": "Consumer", "CROMPTON": "Consumer", "WHIRLPOOL": "Consumer", "BATAINDIA": "Consumer", "METROBRAND": "Consumer", "PAGEIND": "Consumer", "MANYAVAR": "Consumer", "KALYANKJIL": "Consumer", "SENCO": "Consumer",
+    "ZOMATO": "Tech", "NYKAA": "Tech", "PAYTM": "Tech", "POLICYBZR": "Tech", "SWIGGY": "Tech", "NAUKRI": "Tech", "INDIAMART": "Tech", "AFFLE": "Tech", "ROUTE": "Tech", "MAPMYINDIA": "Tech",
+    "ULTRACEMCO": "Cement", "GRASIM": "Cement", "AMBUJACEM": "Cement", "ACC": "Cement", "SHREECEM": "Cement", "DALBHARAT": "Cement", "JKCEMENT": "Cement", "RAMCOCEM": "Cement",
+    "BHARTIARTL": "Telecom", "IDEA": "Telecom", "INDUSTOWER": "Telecom", "TATACOMM": "Telecom", "HFCL": "Telecom", "TEJASNET": "Telecom", "ITI": "Telecom",
+    "INDIGO": "Aviation", "IRCTC": "Travel", "INDHOTEL": "Travel", "EIHOTEL": "Travel", "CHALET": "Travel", "LEMONTREE": "Travel", "DELHIVERY": "Logistics", "BLUEDART": "Logistics", "ALLCARGO": "Logistics",
+    "ADANIENT": "Conglomerate"
 }
 
 def get_all_nse_symbols():
@@ -48,14 +38,27 @@ def get_all_nse_symbols():
     try:
         res = requests.get(url, headers=headers, timeout=15)
         df = pd.read_csv(io.StringIO(res.text))
-        # Sirf EQ (Equity) series ke active stocks lein
-        eq_df = df[df[' SERIES'].str.strip() == 'EQ'] if ' SERIES' in df.columns else df[df['SERIES'].str.strip() == 'EQ']
+        series_col = ' SERIES' if ' SERIES' in df.columns else 'SERIES'
+        eq_df = df[df[series_col].str.strip() == 'EQ']
         syms = [s.strip() for s in eq_df['SYMBOL'].dropna().unique()]
         print(f"Fetched {len(syms)} active EQ symbols from NSE!")
         return syms
     except Exception as e:
         print(f"NSE CSV fallback triggered: {e}")
         return list(KNOWN_SECTORS.keys())
+
+def send_telegram_alert(summary_text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        print("Telegram credentials not set; skipping alert.")
+        return
+    try:
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        requests.post(url, json={"chat_id": chat_id, "text": summary_text, "parse_mode": "HTML"}, timeout=10)
+        print("Telegram alert sent!")
+    except Exception as e:
+        print(f"Telegram error: {e}")
 
 print("Downloading benchmark Nifty 50...")
 nifty_df = yf.download("^NSEI", period="1y", interval="1d", progress=False)
@@ -69,7 +72,7 @@ clean_symbols = get_all_nse_symbols()
 yf_symbols = [s + ".NS" for s in clean_symbols]
 
 raw_results = []
-batch_size = 200  # Batch me download karne se rate-limit nahi lagta
+batch_size = 200
 
 for start in range(0, len(yf_symbols), batch_size):
     batch = yf_symbols[start:start + batch_size]
@@ -77,7 +80,7 @@ for start in range(0, len(yf_symbols), batch_size):
     try:
         data = yf.download(batch, period="1y", interval="1d", group_by="ticker", progress=False, threads=True)
     except Exception as e:
-        print(f"Batch download error: {e}")
+        print(f"Batch error: {e}")
         continue
 
     for yf_sym in batch:
@@ -97,7 +100,6 @@ for start in range(0, len(yf_symbols), batch_size):
             c0 = float(close.iloc[-1])
             v_avg20 = float(vol.rolling(20).mean().iloc[-1])
 
-            # Illiquid / Penny filter: Price >= 10 aur Avg Volume >= 10,000
             if c0 < 10 or v_avg20 < 10000 or pd.isna(c0):
                 continue
 
@@ -138,17 +140,14 @@ for start in range(0, len(yf_symbols), batch_size):
             max_down_vol = float(down_vols.max()) if len(down_vols) > 0 else 0
             pocket_pivot = bool(c0 > c1 and v0 > max_down_vol and max_down_vol > 0)
 
-            # Last 75 candles for fast loading across 1500+ stocks
-            chart_data = []
-            sub = df.tail(75)
-            sub_e20 = ema20.tail(75)
-            sub_e50 = ema50.tail(75)
-            sub_e200 = ema200.tail(75)
-
+            # Daily Chart (last 70 bars)
+            chart_d = []
+            sub = df.tail(70)
+            sub_e20, sub_e50, sub_e200 = ema20.tail(70), ema50.tail(70), ema200.tail(70)
             for i in range(len(sub)):
                 idx = sub.index[i]
                 row = sub.iloc[i]
-                chart_data.append({
+                chart_d.append({
                     "time": idx.strftime('%Y-%m-%d'),
                     "open": round(float(row['Open']), 2),
                     "high": round(float(row['High']), 2),
@@ -160,9 +159,29 @@ for start in range(0, len(yf_symbols), batch_size):
                     "e200": round(float(sub_e200.iloc[i]), 2)
                 })
 
+            # Weekly Chart (resampled W-FRI, ~52 weeks)
+            w_df = df.resample('W-FRI').agg({'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
+            w_e10 = w_df['Close'].ewm(span=10, adjust=False).mean()
+            w_e30 = w_df['Close'].ewm(span=30, adjust=False).mean()
+            chart_w = []
+            for i in range(len(w_df)):
+                idx = w_df.index[i]
+                row = w_df.iloc[i]
+                chart_w.append({
+                    "time": idx.strftime('%Y-%m-%d'),
+                    "open": round(float(row['Open']), 2),
+                    "high": round(float(row['High']), 2),
+                    "low": round(float(row['Low']), 2),
+                    "close": round(float(row['Close']), 2),
+                    "volume": int(row['Volume']),
+                    "e20": round(float(w_e10.iloc[i]), 2),
+                    "e50": round(float(w_e30.iloc[i]), 2),
+                    "e200": round(float(w_e30.iloc[i]), 2)
+                })
+
             raw_results.append({
                 "symbol": clean_sym,
-                "sector": KNOWN_SECTORS.get(clean_sym, "NSE Equity"),
+                "sector": KNOWN_SECTORS.get(clean_sym, "Broader Market"),
                 "close": round(c0, 2),
                 "change_pct": round(change_pct, 2),
                 "rsi": round(r0, 1),
@@ -176,12 +195,13 @@ for start in range(0, len(yf_symbols), batch_size):
                 "inside_bar": inside_bar,
                 "tight_vcp": tight_vcp,
                 "pocket_pivot": pocket_pivot,
-                "chart": chart_data
+                "chart": chart_d,
+                "chart_w": chart_w
             })
         except Exception:
             continue
 
-# 1-99 RS Rating across the ENTIRE NSE Market
+# 1-99 RS Rating across ENTIRE NSE
 raw_results.sort(key=lambda x: x["rs_raw"])
 total = len(raw_results)
 for idx, item in enumerate(raw_results):
@@ -190,13 +210,34 @@ for idx, item in enumerate(raw_results):
 
 raw_results.sort(key=lambda x: x["rs_rating"], reverse=True)
 
+# Market Breadth Calculations
+advances = sum(1 for s in raw_results if s["change_pct"] > 0)
+declines = sum(1 for s in raw_results if s["change_pct"] < 0)
+above_50 = round((sum(1 for s in raw_results if s["close"] > s["ema_50"]) / total) * 100, 1) if total else 0
+above_200 = round((sum(1 for s in raw_results if s["close"] > s["ema_200"]) / total) * 100, 1) if total else 0
+
 output = {
     "updated_at": datetime.now().strftime("%d %b %Y, %I:%M %p"),
-    "total_stocks": len(raw_results),
+    "total_stocks": total,
+    "breadth": {
+        "advances": advances,
+        "declines": declines,
+        "above_50ema_pct": above_50,
+        "above_200ema_pct": above_200
+    },
     "stocks": raw_results
 }
 
 with open("stocks_data.json", "w") as f:
     json.dump(output, f)
 
-print(f"Success! Saved {len(raw_results)} NSE market stocks to stocks_data.json")
+# Prepare Top Breakout Summary for Optional Telegram Bot
+top_breakouts = [s for s in raw_results if s["stage2"] and s["rs_rating"] >= 85 and s["vol_ratio"] >= 1.5][:8]
+if top_breakouts:
+    lines = [f"⚡ <b>MantisPro EOD Breakouts ({output['updated_at']})</b>",
+             f"📊 Market Breadth: {above_50}% &gt; 50EMA | Adv: {advances} / Dec: {declines}\n"]
+    for s in top_breakouts:
+        lines.append(f"• <b>{s['symbol']}</b> ({s['sector']}) — ₹{s['close']} ({s['change_pct']:+}%) | RS: {s['rs_rating']} | Vol: {s['vol_ratio']}x")
+    send_telegram_alert("\n".join(lines))
+
+print(f"Success! Saved {total} NSE stocks with Market Breadth & Weekly charts.")
