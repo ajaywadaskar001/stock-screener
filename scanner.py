@@ -1,10 +1,8 @@
 import yfinance as yf
 import pandas as pd
-import pandas_ta as ta
 import json
 from datetime import datetime
 
-# Sample Nifty stocks list (Baad me aap NSE ki full EQUITY_L.csv list use kar sakte hain)
 stocks = [
     "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "ICICIBANK.NS", "INFY.NS",
     "SBIN.NS", "BHARTIARTL.NS", "ITC.NS", "LT.NS", "HINDUNILVR.NS",
@@ -20,27 +18,31 @@ for symbol in stocks:
         df = yf.download(symbol, period="1y", interval="1d", progress=False)
         if df.empty or len(df) < 200:
             continue
-        
-        # Multi-index columns handle karne ke liye
+
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
 
-        # Technical Indicators Calculate karein
-        df['EMA_20'] = ta.ema(df['Close'], length=20)
-        df['EMA_50'] = ta.ema(df['Close'], length=50)
-        df['EMA_200'] = ta.ema(df['Close'], length=200)
-        df['RSI'] = ta.rsi(df['Close'], length=14)
+        # Pure Pandas se EMA, RSI aur Volume Average calculate karein
+        df['EMA_20'] = df['Close'].ewm(span=20, adjust=False).mean()
+        df['EMA_50'] = df['Close'].ewm(span=50, adjust=False).mean()
+        df['EMA_200'] = df['Close'].ewm(span=200, adjust=False).mean()
+
+        delta = df['Close'].diff()
+        gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
+        loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
+        rs = gain / loss
+        df['RSI'] = 100 - (100 / (1 + rs))
+
         df['VOL_AVG_20'] = df['Volume'].rolling(20).mean()
 
         latest = df.iloc[-1]
         prev = df.iloc[-2]
-        
+
         change_pct = ((latest['Close'] - prev['Close']) / prev['Close']) * 100
         vol_ratio = latest['Volume'] / latest['VOL_AVG_20'] if latest['VOL_AVG_20'] > 0 else 0
         high_52w = df['High'].max()
         dist_52w = ((high_52w - latest['Close']) / high_52w) * 100
 
-        # Chart ke liye last 60 days ka OHLC data save karein
         chart_data = []
         for idx, row in df.tail(60).iterrows():
             chart_data.append({
