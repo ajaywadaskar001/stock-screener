@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MantisPro Terminal — Complete NSE EOD Screener</title>
+  <title>MantisPro Terminal v4 — Complete NSE Screener</title>
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root { --bg: #0b0e14; --card: #131722; --border: #2a2e39; --text: #d1d4dc; --muted: #787b86; --accent: #2962ff; --green: #089981; --red: #f23645; }
@@ -37,13 +37,13 @@
     /* Main Grid */
     .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-    .table-wrap { max-height: 610px; overflow-y: auto; }
+    .table-wrap { max-height: 640px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th { position: sticky; top: 0; background: #1e222d; color: var(--muted); font-size: 11px; text-transform: uppercase; padding: 9px 8px; text-align: left; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); z-index: 2; }
+    th { position: sticky; top: 0; background: #1e222d; color: var(--muted); font-size: 11px; text-transform: uppercase; padding: 9px 7px; text-align: left; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); z-index: 2; }
     th:hover { color: #fff; }
-    td { padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    td { padding: 8px 7px; border-bottom: 1px solid var(--border); font-size: 13px; }
     tr:hover { background: #1e222d; cursor: pointer; }
-    tr.selected { background: rgba(41,98,255,0.18); }
+    tr.selected { background: rgba(41,98,255,0.22); }
     .green { color: var(--green); font-weight: 600; }
     .red { color: var(--red); font-weight: 600; }
     .rs-badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; }
@@ -58,20 +58,34 @@
     .tf-group { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
     .tf-btn { background: transparent; border: none; color: var(--muted); padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
     .tf-btn.active { background: var(--accent); color: #fff; }
-    .legend { display: flex; gap: 12px; font-size: 12px; padding: 6px 14px; background: #181c27; border-bottom: 1px solid var(--border); }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; padding: 6px 14px; background: #181c27; border-bottom: 1px solid var(--border); }
     .tv-btn { background: #2962ff; color: #fff; text-decoration: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; }
-    .tags { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--border); }
     .tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #1e222d; border: 1px solid var(--border); }
 
-    @media (max-width: 950px) { .grid { grid-template-columns: 1fr; } .breadth-bar { grid-template-columns: repeat(2, 1fr); } }
+    /* Position Size & Notes Box */
+    .tools-box { padding: 10px 14px; background: #161a25; display: flex; flex-direction: column; gap: 10px; }
+    .calc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+    .calc-row input { background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 4px 7px; border-radius: 4px; width: 78px; font-size: 12px; }
+    .note-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
+
+    /* Multi-Chart 2x2 Grid View */
+    .multi-grid { display: none; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .mini-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .mini-head { padding: 7px 12px; background: #1e222d; display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
+
+    @media (max-width: 950px) { .grid, .multi-grid { grid-template-columns: 1fr; } .breadth-bar { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
 
   <div class="topbar">
-    <div class="brand">⚡ MantisPro Terminal <span class="badge" id="stock-count">Loading...</span></div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <button class="btn" onclick="exportCSV()" style="border-color:#089981; color:#089981;">⬇ Export CSV</button>
+    <div class="brand">⚡ MantisPro v4 <span class="badge" id="stock-count">Loading...</span></div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span class="badge" style="color:#a3b8ff;">⌨️ Use ↑ / ↓ Arrows to Flip Charts | S = Star</span>
+      <button class="btn active" id="view-single-btn" onclick="setViewMode('single')">Split View</button>
+      <button class="btn" id="view-grid-btn" onclick="setViewMode('grid')">2x2 Chart Grid</button>
+      <button class="btn" onclick="exportCSV()" style="border-color:#089981; color:#089981;">⬇ CSV</button>
       <div class="badge" id="updated-time">Updating...</div>
     </div>
   </div>
@@ -89,9 +103,10 @@
 
   <!-- Combinable Preset Scans -->
   <div class="presets">
-    <span style="font-size:11px; color:var(--muted);">COMBINE SETUPS:</span>
+    <span style="font-size:11px; color:var(--muted);">SETUPS:</span>
     <button class="btn" data-preset="stage2" onclick="togglePreset('stage2', this)">🚀 Stage 2</button>
     <button class="btn" data-preset="rs_leaders" onclick="togglePreset('rs_leaders', this)">🔥 RS > 80</button>
+    <button class="btn" data-preset="gap_up" onclick="togglePreset('gap_up', this)">🌅 Gap-Up + Vol</button>
     <button class="btn" data-preset="pocket_pivot" onclick="togglePreset('pocket_pivot', this)">📊 Pocket Pivot</button>
     <button class="btn" data-preset="tight_vcp" onclick="togglePreset('tight_vcp', this)">🎯 Tight Range / VCP</button>
     <button class="btn" data-preset="inside_bar" onclick="togglePreset('inside_bar', this)">🕯️ Inside Bar</button>
@@ -101,21 +116,22 @@
 
   <!-- Custom Numeric & Price Filters -->
   <div class="custom-bar">
-    <input type="text" id="search-input" placeholder="🔍 Search NSE symbol..." oninput="renderTable()" style="width:170px;">
-    <label>Min ₹: <input type="number" id="min-price" value="10" style="width:62px;" onchange="renderTable()"></label>
-    <label>Max ₹: <input type="number" id="max-price" value="100000" style="width:72px;" onchange="renderTable()"></label>
-    <label>Min RS: <input type="number" id="min-rs" value="0" min="0" max="99" style="width:52px;" onchange="renderTable()"></label>
-    <label>RSI: <input type="number" id="min-rsi" value="0" style="width:48px;" onchange="renderTable()">-<input type="number" id="max-rsi" value="100" style="width:52px;" onchange="renderTable()"></label>
-    <label>52W High ≤ <input type="number" id="max-52w" value="100" style="width:52px;" onchange="renderTable()">%</label>
+    <input type="text" id="search-input" placeholder="🔍 Search NSE symbol..." oninput="renderTable()" style="width:165px;">
+    <label>Min ₹: <input type="number" id="min-price" value="10" style="width:60px;" onchange="renderTable()"></label>
+    <label>Max ₹: <input type="number" id="max-price" value="100000" style="width:70px;" onchange="renderTable()"></label>
+    <label>Min RS: <input type="number" id="min-rs" value="0" min="0" max="99" style="width:50px;" onchange="renderTable()"></label>
+    <label>Min ADR%: <input type="number" id="min-adr" value="0" step="0.5" style="width:52px;" onchange="renderTable()"></label>
+    <label>RSI: <input type="number" id="min-rsi" value="0" style="width:46px;" onchange="renderTable()">-<input type="number" id="max-rsi" value="100" style="width:50px;" onchange="renderTable()"></label>
+    <label>52W ≤ <input type="number" id="max-52w" value="100" style="width:50px;" onchange="renderTable()">%</label>
     <label><input type="checkbox" id="above-ema50" onchange="renderTable()"> >50 EMA</label>
     <label><input type="checkbox" id="above-ema200" onchange="renderTable()"> >200 EMA</label>
-    <button class="btn" onclick="resetFilters()" style="padding:4px 9px;">Reset All</button>
+    <button class="btn" onclick="resetFilters()" style="padding:4px 9px;">Reset</button>
   </div>
 
-  <div class="grid">
-    <!-- Left: Sortable Screener Table -->
+  <!-- Split View (Table + Pro Chart) -->
+  <div class="grid" id="split-view">
     <div class="panel">
-      <div class="table-wrap">
+      <div class="table-wrap" id="table-wrap">
         <table>
           <thead>
             <tr>
@@ -124,9 +140,9 @@
               <th onclick="sortBy('close')">Close ↕</th>
               <th onclick="sortBy('change_pct')">Chg% ↕</th>
               <th onclick="sortBy('rs_rating')">RS ↕</th>
+              <th onclick="sortBy('adr_pct')">ADR% ↕</th>
               <th onclick="sortBy('rsi')">RSI ↕</th>
               <th onclick="sortBy('vol_ratio')">Vol ↕</th>
-              <th onclick="sortBy('dist_52w')">52W% ↕</th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
@@ -134,7 +150,6 @@
       </div>
     </div>
 
-    <!-- Right: Daily / Weekly Multi-Timeframe Chart -->
     <div class="panel">
       <div class="chart-header">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -149,15 +164,35 @@
           <a id="tv-link" href="#" target="_blank" class="tv-btn">TradingView ↗</a>
         </div>
       </div>
-      <div class="legend" id="chart-legend">
+      <div class="legend">
         <span style="color:#2962ff;">● 20 EMA</span>
         <span style="color:#ff9800;">● 50 EMA</span>
         <span style="color:#f23645;">● 200 EMA</span>
+        <span style="color:#ab47bc;">● RS Line vs Nifty</span>
         <span id="c-stats" style="margin-left:auto; color:#d1d4dc;"></span>
       </div>
-      <div id="chart-container" style="height:390px;"></div>
+      <div id="chart-container" style="height:345px;"></div>
       <div class="tags" id="setup-tags"></div>
+
+      <!-- Position Size Calculator & Personal Trade Notes -->
+      <div class="tools-box">
+        <div class="calc-row">
+          <strong style="color:#fff;">🧮 Position Calculator:</strong>
+          <span>Capital ₹ <input type="number" id="calc-cap" value="50000" oninput="updatePositionCalc()"></span>
+          <span>Risk % <input type="number" id="calc-risk" value="1" step="0.5" style="width:52px;" oninput="updatePositionCalc()"></span>
+          <span id="calc-result" style="color:#089981; font-weight:600;">Qty: - | SL (20 EMA): -</span>
+        </div>
+        <input type="text" id="stock-note" class="note-input" placeholder="📝 Add personal trade note for this stock (auto-saved)..." oninput="saveNote()">
+      </div>
     </div>
+  </div>
+
+  <!-- 2x2 Multi-Chart Grid View -->
+  <div class="multi-grid" id="grid-view">
+    <div class="mini-card"><div class="mini-head" id="mh-0">-</div><div id="mc-0" style="height:260px;"></div></div>
+    <div class="mini-card"><div class="mini-head" id="mh-1">-</div><div id="mc-1" style="height:260px;"></div></div>
+    <div class="mini-card"><div class="mini-head" id="mh-2">-</div><div id="mc-2" style="height:260px;"></div></div>
+    <div class="mini-card"><div class="mini-head" id="mh-3">-</div><div id="mc-3" style="height:260px;"></div></div>
   </div>
 
   <script>
@@ -168,10 +203,13 @@
     let sortCol = 'rs_rating';
     let sortAsc = false;
     let watchlist = JSON.parse(localStorage.getItem('mantis_watchlist') || '[]');
+    let stockNotes = JSON.parse(localStorage.getItem('mantis_notes') || '{}');
     let currentStock = null;
     let currentTF = 'D';
+    let viewMode = 'single';
 
-    let chart, candleSeries, ema20Series, ema50Series, ema200Series, volSeries;
+    let chart, candleSeries, ema20Series, ema50Series, ema200Series, rsSeries, volSeries;
+    let miniCharts = [];
 
     function initChart() {
       const el = document.getElementById('chart-container');
@@ -189,6 +227,7 @@
       ema20Series = chart.addLineSeries({ color: '#2962ff', lineWidth: 1.5, priceLineVisible: false });
       ema50Series = chart.addLineSeries({ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false });
       ema200Series = chart.addLineSeries({ color: '#f23645', lineWidth: 2, priceLineVisible: false });
+      rsSeries = chart.addLineSeries({ color: '#ab47bc', lineWidth: 1.5, lineStyle: 2, priceLineVisible: false });
 
       volSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
       volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
@@ -252,7 +291,7 @@
     }
 
     function toggleWatchlist(e, sym) {
-      e.stopPropagation();
+      if (e) e.stopPropagation();
       if (watchlist.includes(sym)) watchlist = watchlist.filter(x => x !== sym);
       else watchlist.push(sym);
       localStorage.setItem('mantis_watchlist', JSON.stringify(watchlist));
@@ -272,6 +311,7 @@
       document.getElementById('min-price').value = 10;
       document.getElementById('max-price').value = 100000;
       document.getElementById('min-rs').value = 0;
+      document.getElementById('min-adr').value = 0;
       document.getElementById('min-rsi').value = 0;
       document.getElementById('max-rsi').value = 100;
       document.getElementById('max-52w').value = 100;
@@ -285,6 +325,7 @@
       const minP = Number(document.getElementById('min-price').value) || 0;
       const maxP = Number(document.getElementById('max-price').value) || 1000000;
       const minRs = Number(document.getElementById('min-rs').value) || 0;
+      const minAdr = Number(document.getElementById('min-adr').value) || 0;
       const minRsi = Number(document.getElementById('min-rsi').value) || 0;
       const maxRsi = Number(document.getElementById('max-rsi').value) || 100;
       const max52w = Number(document.getElementById('max-52w').value);
@@ -296,6 +337,7 @@
         if (q && !s.symbol.includes(q)) return false;
         if (s.close < minP || s.close > maxP) return false;
         if (s.rs_rating < minRs) return false;
+        if ((s.adr_pct || 0) < minAdr) return false;
         if (s.rsi < minRsi || s.rsi > maxRsi) return false;
         if (!isNaN(max52w) && s.dist_52w > max52w) return false;
         if (ab50 && s.close <= s.ema_50) return false;
@@ -303,6 +345,7 @@
 
         if (activePresets.has('stage2') && !s.stage2) return false;
         if (activePresets.has('rs_leaders') && s.rs_rating < 80) return false;
+        if (activePresets.has('gap_up') && !s.gap_up_vol) return false;
         if (activePresets.has('pocket_pivot') && !s.pocket_pivot) return false;
         if (activePresets.has('tight_vcp') && !s.tight_vcp) return false;
         if (activePresets.has('inside_bar') && !s.inside_bar) return false;
@@ -319,30 +362,40 @@
 
       document.getElementById('stock-count').innerText = `${filteredStocks.length} / ${allStocks.length} NSE`;
 
-      const displayList = filteredStocks.slice(0, 300); // Render top 300 for ultra-smooth scrolling
+      const displayList = filteredStocks.slice(0, 300);
       const tbody = document.getElementById('table-body');
       tbody.innerHTML = displayList.map(s => {
         const isFav = watchlist.includes(s.symbol);
         const rsClass = s.rs_rating >= 80 ? 'rs-high' : (s.rs_rating >= 50 ? 'rs-mid' : 'rs-low');
         const sel = currentStock && currentStock.symbol === s.symbol ? 'selected' : '';
         return `
-          <tr class="${sel}" onclick="selectBySymbol('${s.symbol}')">
+          <tr id="row-${s.symbol}" class="${sel}" onclick="selectBySymbol('${s.symbol}')">
             <td><span class="star ${isFav ? 'fav' : ''}" onclick="toggleWatchlist(event, '${s.symbol}')">${isFav ? '★' : '☆'}</span></td>
             <td><strong>${s.symbol}</strong><br><span style="font-size:10px;color:#787b86;">${s.sector}</span></td>
             <td>₹${s.close}</td>
             <td class="${s.change_pct >= 0 ? 'green' : 'red'}">${s.change_pct >= 0 ? '+' : ''}${s.change_pct}%</td>
             <td><span class="rs-badge ${rsClass}">${s.rs_rating}</span></td>
+            <td>${s.adr_pct || '-'}%</td>
             <td>${s.rsi}</td>
             <td>${s.vol_ratio}x</td>
-            <td>-${s.dist_52w}%</td>
           </tr>
         `;
       }).join('');
+
+      if (viewMode === 'grid') renderGridCharts();
     }
 
     function selectBySymbol(sym) {
       const found = allStocks.find(x => x.symbol === sym);
-      if (found) selectStock(found);
+      if (found) {
+        selectStock(found);
+        document.querySelectorAll('#table-body tr').forEach(r => r.classList.remove('selected'));
+        const row = document.getElementById('row-' + sym);
+        if (row) {
+          row.classList.add('selected');
+          row.scrollIntoView({ block: 'nearest' });
+        }
+      }
     }
 
     function switchTimeframe(tf) {
@@ -356,17 +409,20 @@
       currentStock = s;
       document.getElementById('c-symbol').innerText = `${s.symbol} — ₹${s.close}`;
       document.getElementById('c-sector').innerText = s.sector;
-      document.getElementById('c-stats').innerText = `RS: ${s.rs_rating} | RSI: ${s.rsi} | 52W High: -${s.dist_52w}%`;
+      document.getElementById('c-stats').innerText = `RS: ${s.rs_rating} | ADR: ${s.adr_pct || '-'}% | 52W: -${s.dist_52w}%`;
       document.getElementById('tv-link').href = `https://in.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(s.symbol)}`;
+      document.getElementById('stock-note').value = stockNotes[s.symbol] || '';
+      updatePositionCalc();
       renderChartData(s);
 
       const tags = [];
       if (s.stage2) tags.push('🚀 Stage 2 Uptrend');
       if (s.rs_rating >= 80) tags.push('🔥 High RS Leader');
+      if (s.gap_up_vol) tags.push(`🌅 Gap-Up (${s.gap_pct}%)`);
       if (s.pocket_pivot) tags.push('📊 Pocket Pivot');
       if (s.tight_vcp) tags.push('🎯 Tight Range / VCP');
       if (s.inside_bar) tags.push('🕯️ Inside Bar');
-      if (s.vol_ratio >= 1.5) tags.push(`⚡ Volume Surge (${s.vol_ratio}x)`);
+      if (s.vol_ratio >= 1.5) tags.push(`⚡ Vol ${s.vol_ratio}x`);
       document.getElementById('setup-tags').innerHTML = tags.length ? tags.map(t => `<span class="tag">${t}</span>`).join('') : '<span class="tag">Normal Consolidation</span>';
     }
 
@@ -376,6 +432,7 @@
       ema20Series.setData(seriesData.map(d => ({ time: d.time, value: d.e20 })));
       ema50Series.setData(seriesData.map(d => ({ time: d.time, value: d.e50 })));
       ema200Series.setData(currentTF === 'W' ? [] : seriesData.map(d => ({ time: d.time, value: d.e200 })));
+      rsSeries.setData(currentTF === 'W' ? [] : seriesData.map(d => ({ time: d.time, value: d.rs || d.close })));
       volSeries.setData(seriesData.map(d => ({
         time: d.time,
         value: d.volume,
@@ -384,15 +441,86 @@
       chart.timeScale().fitContent();
     }
 
+    function updatePositionCalc() {
+      if (!currentStock) return;
+      const cap = Number(document.getElementById('calc-cap').value) || 50000;
+      const riskPct = Number(document.getElementById('calc-risk').value) || 1;
+      const riskAmt = (cap * riskPct) / 100;
+      const entry = currentStock.close;
+      const sl = currentStock.ema_20 < entry ? currentStock.ema_20 : Number((entry * 0.95).toFixed(2));
+      const riskPerShare = Math.max(1, entry - sl);
+      const qty = Math.floor(riskAmt / riskPerShare);
+      document.getElementById('calc-result').innerText = `Buy Qty: ${qty} | SL: ₹${sl} (-${(((entry-sl)/entry)*100).toFixed(1)}%) | Max Risk: ₹${Math.round(riskAmt)}`;
+    }
+
+    function saveNote() {
+      if (!currentStock) return;
+      stockNotes[currentStock.symbol] = document.getElementById('stock-note').value;
+      localStorage.setItem('mantis_notes', JSON.stringify(stockNotes));
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('view-single-btn').classList.toggle('active', mode === 'single');
+      document.getElementById('view-grid-btn').classList.toggle('active', mode === 'grid');
+      document.getElementById('split-view').style.display = mode === 'single' ? 'grid' : 'none';
+      document.getElementById('grid-view').style.display = mode === 'grid' ? 'grid' : 'none';
+      if (mode === 'grid') renderGridCharts();
+    }
+
+    function renderGridCharts() {
+      const top4 = filteredStocks.slice(0, 4);
+      for (let i = 0; i < 4; i++) {
+        const container = document.getElementById(`mc-${i}`);
+        const head = document.getElementById(`mh-${i}`);
+        container.innerHTML = '';
+        if (!top4[i]) { head.innerText = '-'; continue; }
+        const s = top4[i];
+        head.innerHTML = `<span>${s.symbol} (${s.sector}) — ₹${s.close}</span><span class="${s.change_pct >= 0 ? 'green' : 'red'}">${s.change_pct >= 0 ? '+' : ''}${s.change_pct}% | RS ${s.rs_rating}</span>`;
+        const mc = LightweightCharts.createChart(container, {
+          layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+          grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
+          rightPriceScale: { borderColor: '#2a2e39' },
+          timeScale: { borderColor: '#2a2e39' }
+        });
+        const cs = mc.addCandlestickSeries({ upColor: '#089981', downColor: '#f23645', borderVisible: false, wickUpColor: '#089981', wickDownColor: '#f23645' });
+        const e20 = mc.addLineSeries({ color: '#2962ff', lineWidth: 1.2, priceLineVisible: false });
+        const e50 = mc.addLineSeries({ color: '#ff9800', lineWidth: 1.2, priceLineVisible: false });
+        cs.setData(s.chart.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close })));
+        e20.setData(s.chart.map(d => ({ time: d.time, value: d.e20 })));
+        e50.setData(s.chart.map(d => ({ time: d.time, value: d.e50 })));
+        mc.timeScale().fitContent();
+      }
+    }
+
+    // Keyboard Chart Flipping (Up / Down Arrows & 'S' to Star)
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (!filteredStocks.length) return;
+      const list = filteredStocks.slice(0, 300);
+      const idx = currentStock ? list.findIndex(x => x.symbol === currentStock.symbol) : -1;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = list[Math.min(list.length - 1, idx + 1)];
+        if (next) selectBySymbol(next.symbol);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = list[Math.max(0, idx - 1)];
+        if (prev) selectBySymbol(prev.symbol);
+      } else if (e.key.toLowerCase() === 's' && currentStock) {
+        toggleWatchlist(null, currentStock.symbol);
+      }
+    });
+
     function exportCSV() {
-      const headers = ["Symbol", "Sector", "Close", "Change%", "RS_Rating", "RSI", "Vol_Ratio", "Dist_52W_High%", "Stage2", "Pocket_Pivot", "Tight_VCP"];
-      const rows = filteredStocks.map(s => [s.symbol, s.sector, s.close, s.change_pct, s.rs_rating, s.rsi, s.vol_ratio, s.dist_52w, s.stage2, s.pocket_pivot, s.tight_vcp]);
+      const headers = ["Symbol", "Sector", "Close", "Change%", "Gap%", "RS_Rating", "ADR%", "RSI", "Vol_Ratio", "Dist_52W%", "Stage2"];
+      const rows = filteredStocks.map(s => [s.symbol, s.sector, s.close, s.change_pct, s.gap_pct, s.rs_rating, s.adr_pct, s.rsi, s.vol_ratio, s.dist_52w, s.stage2]);
       const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `MantisPro_NSE_Scan_${new Date().toISOString().slice(0,10)}.csv`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `MantisPro_v4_NSE_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     }
 
