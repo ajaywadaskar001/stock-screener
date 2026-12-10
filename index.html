@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ProStock Screener</title>
+  <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; margin: 0; padding: 20px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; padding-bottom: 15px; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
+    button { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+    button.active, button:hover { background: #238636; color: #fff; border-color: #2ea043; }
+    .layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+    table { width: 100%; border-collapse: collapse; background: #161b22; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #30363d; font-size: 14px; }
+    tr:hover { background: #1f242c; cursor: pointer; }
+    .green { color: #3fb950; } .red { color: #f85149; }
+    #chart-box { background: #161b22; padding: 15px; border-radius: 8px; border: 1px solid #30363d; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h2>📊 EOD Technical Stock Screener</h2>
+    <span id="updated-time" style="color:#8b949e; font-size:13px;">Loading...</span>
+  </div>
+
+  <!-- ScreeningMantis Style Preset Filters -->
+  <div class="filters">
+    <button class="active" onclick="applyFilter('all', this)">All Stocks</button>
+    <button onclick="applyFilter('uptrend', this)">Price > 50 & 200 EMA</button>
+    <button onclick="applyFilter('rsi_bull', this)">RSI Bullish (55 - 75)</button>
+    <button onclick="applyFilter('vol_breakout', this)">Volume Breakout (>1.5x)</button>
+    <button onclick="applyFilter('near_high', this)">Near 52W High (<5%)</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Close (₹)</th>
+            <th>Change</th>
+            <th>RSI</th>
+            <th>Vol Ratio</th>
+          </tr>
+        </thead>
+        <tbody id="stock-table"></tbody>
+      </table>
+    </div>
+
+    <div id="chart-box">
+      <h3 id="chart-title" style="margin-top:0;">Select a stock to view chart</h3>
+      <div id="tv-chart" style="height: 360px;"></div>
+    </div>
+  </div>
+
+  <script>
+    let allStocks = [];
+    let chart, candleSeries;
+
+    // TradingView Lightweight Chart Setup
+    function initChart() {
+      const container = document.getElementById('tv-chart');
+      chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#161b22' }, textColor: '#c9d1d9' },
+        grid: { vertLines: { color: '#21262d' }, horzLines: { color: '#21262d' } },
+        timeScale: { borderColor: '#30363d' }
+      });
+      candleSeries = chart.addCandlestickSeries({
+        upColor: '#3fb950', downColor: '#f85149', borderVisible: false, wickUpColor: '#3fb950', wickDownColor: '#f85149'
+      });
+    }
+
+    async function loadData() {
+      const res = await fetch('stocks_data.json');
+      const data = await res.json();
+      document.getElementById('updated-time').innerText = "Updated: " + data.updated_at;
+      allStocks = data.stocks;
+      renderTable(allStocks);
+      if (allStocks.length > 0) showChart(allStocks[0]);
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('stock-table');
+      tbody.innerHTML = list.map(s => `
+        <tr onclick='showChart(${JSON.stringify(s)})'>
+          <td><strong>${s.symbol}</strong></td>
+          <td>₹${s.close}</td>
+          <td class="${s.change_pct >= 0 ? 'green' : 'red'}">${s.change_pct}%</td>
+          <td>${s.rsi}</td>
+          <td>${s.vol_ratio}x</td>
+        </tr>
+      `).join('');
+    }
+
+    function showChart(stock) {
+      document.getElementById('chart-title').innerText = `${stock.symbol} — ₹${stock.close} (RSI: ${stock.rsi})`;
+      candleSeries.setData(stock.chart);
+      chart.timeScale().fitContent();
+    }
+
+    function applyFilter(type, btn) {
+      document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      let filtered = allStocks;
+      if (type === 'uptrend') filtered = allStocks.filter(s => s.close > s.ema_50 && s.ema_50 > s.ema_200);
+      if (type === 'rsi_bull') filtered = allStocks.filter(s => s.rsi >= 55 && s.rsi <= 75);
+      if (type === 'vol_breakout') filtered = allStocks.filter(s => s.vol_ratio >= 1.5);
+      if (type === 'near_high') filtered = allStocks.filter(s => s.dist_52w <= 5);
+      renderTable(filtered);
+    }
+
+    initChart();
+    loadData();
+  </script>
+</body>
+</html>
