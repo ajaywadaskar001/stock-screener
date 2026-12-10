@@ -3,45 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MantisPro — EOD Technical Stock Screener</title>
+  <title>MantisPro Terminal — Complete NSE EOD Screener</title>
   <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root { --bg: #0b0e14; --card: #131722; --border: #2a2e39; --text: #d1d4dc; --muted: #787b86; --accent: #2962ff; --green: #089981; --red: #f23645; }
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
-    .brand { font-size: 20px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 14px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; }
+    .brand { font-size: 19px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
     .badge { background: #1e222d; border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); }
-    
-    /* Sector Strip */
-    .sector-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
-    .sector-pill { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
-    .sector-pill:hover, .sector-pill.active { border-color: var(--accent); background: rgba(41,98,255,0.15); color: #fff; }
 
-    /* Preset Scans */
-    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.15s; }
+    /* Market Breadth Strip */
+    .breadth-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    .b-card { background: var(--card); border: 1px solid var(--border); padding: 8px 12px; border-radius: 7px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .b-val { font-size: 14px; font-weight: 700; color: #fff; }
+
+    /* Sector Strip */
+    .sector-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .sector-pill { background: var(--card); border: 1px solid var(--border); padding: 5px 11px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .sector-pill:hover, .sector-pill.active { border-color: var(--accent); background: rgba(41,98,255,0.18); color: #fff; }
+
+    /* Multi-Select Preset Scans */
+    .presets { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+    .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: 0.15s; }
     .btn:hover { border-color: #4c525e; }
     .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
     /* Custom Filter Bar */
-    .custom-bar { background: var(--card); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-    .custom-bar input, .custom-bar select { background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 6px 10px; border-radius: 5px; font-size: 13px; }
-    .custom-bar label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .custom-bar { background: var(--card); border: 1px solid var(--border); padding: 9px 12px; border-radius: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .custom-bar input { background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 5px 8px; border-radius: 5px; font-size: 12px; }
+    .custom-bar label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
 
     /* Main Grid */
-    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-    .table-wrap { max-height: 620px; overflow-y: auto; }
+    .table-wrap { max-height: 610px; overflow-y: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th { position: sticky; top: 0; background: #1e222d; color: var(--muted); font-size: 12px; text-transform: uppercase; padding: 10px; text-align: left; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+    th { position: sticky; top: 0; background: #1e222d; color: var(--muted); font-size: 11px; text-transform: uppercase; padding: 9px 8px; text-align: left; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); z-index: 2; }
     th:hover { color: #fff; }
-    td { padding: 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    td { padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; }
     tr:hover { background: #1e222d; cursor: pointer; }
     tr.selected { background: rgba(41,98,255,0.18); }
     .green { color: var(--green); font-weight: 600; }
     .red { color: var(--red); font-weight: 600; }
-    .rs-badge { padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 12px; }
+    .rs-badge { padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; }
     .rs-high { background: rgba(8,153,129,0.2); color: #089981; }
     .rs-mid { background: rgba(41,98,255,0.2); color: #5b9cf6; }
     .rs-low { background: rgba(120,123,134,0.2); color: #9598a1; }
@@ -49,46 +54,62 @@
     .star.fav { color: #f5b041; }
 
     /* Chart Panel */
-    .chart-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .legend { display: flex; gap: 12px; font-size: 12px; padding: 6px 16px; background: #181c27; border-bottom: 1px solid var(--border); }
+    .chart-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tf-group { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+    .tf-btn { background: transparent; border: none; color: var(--muted); padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .tf-btn.active { background: var(--accent); color: #fff; }
+    .legend { display: flex; gap: 12px; font-size: 12px; padding: 6px 14px; background: #181c27; border-bottom: 1px solid var(--border); }
     .tv-btn { background: #2962ff; color: #fff; text-decoration: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; }
-    .tags { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px; }
     .tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #1e222d; border: 1px solid var(--border); }
 
-    @media (max-width: 950px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 950px) { .grid { grid-template-columns: 1fr; } .breadth-bar { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
 
   <div class="topbar">
-    <div class="brand">⚡ MantisPro Screener <span class="badge" id="stock-count">Loading...</span></div>
-    <div class="badge" id="updated-time">Updating...</div>
+    <div class="brand">⚡ MantisPro Terminal <span class="badge" id="stock-count">Loading...</span></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn" onclick="exportCSV()" style="border-color:#089981; color:#089981;">⬇ Export CSV</button>
+      <div class="badge" id="updated-time">Updating...</div>
+    </div>
+  </div>
+
+  <!-- Market Breadth Health Bar -->
+  <div class="breadth-bar">
+    <div class="b-card"><span>Market Regime (>50 EMA)</span><span class="b-val" id="b-50ema">-</span></div>
+    <div class="b-card"><span>Long-Term (>200 EMA)</span><span class="b-val" id="b-200ema">-</span></div>
+    <div class="b-card"><span>Advances / Declines</span><span class="b-val" id="b-advdec">-</span></div>
+    <div class="b-card"><span>Stage 2 Bullish Stocks</span><span class="b-val green" id="b-stage2">-</span></div>
   </div>
 
   <!-- Sector Strength Bar -->
   <div class="sector-strip" id="sector-bar"></div>
 
-  <!-- ScreeningMantis Style Preset Scans -->
+  <!-- Combinable Preset Scans -->
   <div class="presets">
-    <button class="btn active" onclick="setPreset('all', this)">All Stocks</button>
-    <button class="btn" onclick="setPreset('stage2', this)">🚀 Stage 2 Uptrend</button>
-    <button class="btn" onclick="setPreset('rs_leaders', this)">🔥 RS Leaders (>80)</button>
-    <button class="btn" onclick="setPreset('pocket_pivot', this)">📊 Pocket Pivot</button>
-    <button class="btn" onclick="setPreset('tight_vcp', this)">🎯 Tight Range / VCP</button>
-    <button class="btn" onclick="setPreset('inside_bar', this)">🕯️ Inside Bar</button>
-    <button class="btn" onclick="setPreset('vol_surge', this)">⚡ Volume > 1.5x</button>
-    <button class="btn" onclick="setPreset('watchlist', this)">⭐ Watchlist</button>
+    <span style="font-size:11px; color:var(--muted);">COMBINE SETUPS:</span>
+    <button class="btn" data-preset="stage2" onclick="togglePreset('stage2', this)">🚀 Stage 2</button>
+    <button class="btn" data-preset="rs_leaders" onclick="togglePreset('rs_leaders', this)">🔥 RS > 80</button>
+    <button class="btn" data-preset="pocket_pivot" onclick="togglePreset('pocket_pivot', this)">📊 Pocket Pivot</button>
+    <button class="btn" data-preset="tight_vcp" onclick="togglePreset('tight_vcp', this)">🎯 Tight Range / VCP</button>
+    <button class="btn" data-preset="inside_bar" onclick="togglePreset('inside_bar', this)">🕯️ Inside Bar</button>
+    <button class="btn" data-preset="vol_surge" onclick="togglePreset('vol_surge', this)">⚡ Volume > 1.5x</button>
+    <button class="btn" data-preset="watchlist" onclick="togglePreset('watchlist', this)">⭐ Watchlist</button>
   </div>
 
-  <!-- Custom Filter Controls -->
+  <!-- Custom Numeric & Price Filters -->
   <div class="custom-bar">
-    <input type="text" id="search-input" placeholder="🔍 Search symbol (e.g. HAL, TCS)..." oninput="renderTable()" style="width:210px;">
-    <label>Min RS: <input type="number" id="min-rs" value="0" min="0" max="99" style="width:60px;" onchange="renderTable()"></label>
-    <label>Min RSI: <input type="number" id="min-rsi" value="0" min="0" max="100" style="width:60px;" onchange="renderTable()"></label>
-    <label>Max RSI: <input type="number" id="max-rsi" value="100" min="0" max="100" style="width:60px;" onchange="renderTable()"></label>
-    <label><input type="checkbox" id="above-ema50" onchange="renderTable()"> Price > 50 EMA</label>
-    <label><input type="checkbox" id="above-ema200" onchange="renderTable()"> Price > 200 EMA</label>
-    <button class="btn" onclick="resetFilters()" style="padding:5px 10px; font-size:12px;">Reset</button>
+    <input type="text" id="search-input" placeholder="🔍 Search NSE symbol..." oninput="renderTable()" style="width:170px;">
+    <label>Min ₹: <input type="number" id="min-price" value="10" style="width:62px;" onchange="renderTable()"></label>
+    <label>Max ₹: <input type="number" id="max-price" value="100000" style="width:72px;" onchange="renderTable()"></label>
+    <label>Min RS: <input type="number" id="min-rs" value="0" min="0" max="99" style="width:52px;" onchange="renderTable()"></label>
+    <label>RSI: <input type="number" id="min-rsi" value="0" style="width:48px;" onchange="renderTable()">-<input type="number" id="max-rsi" value="100" style="width:52px;" onchange="renderTable()"></label>
+    <label>52W High ≤ <input type="number" id="max-52w" value="100" style="width:52px;" onchange="renderTable()">%</label>
+    <label><input type="checkbox" id="above-ema50" onchange="renderTable()"> >50 EMA</label>
+    <label><input type="checkbox" id="above-ema200" onchange="renderTable()"> >200 EMA</label>
+    <button class="btn" onclick="resetFilters()" style="padding:4px 9px;">Reset All</button>
   </div>
 
   <div class="grid">
@@ -102,9 +123,10 @@
               <th onclick="sortBy('symbol')">Symbol ↕</th>
               <th onclick="sortBy('close')">Close ↕</th>
               <th onclick="sortBy('change_pct')">Chg% ↕</th>
-              <th onclick="sortBy('rs_rating')">RS Rank ↕</th>
+              <th onclick="sortBy('rs_rating')">RS ↕</th>
               <th onclick="sortBy('rsi')">RSI ↕</th>
               <th onclick="sortBy('vol_ratio')">Vol ↕</th>
+              <th onclick="sortBy('dist_52w')">52W% ↕</th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
@@ -112,16 +134,22 @@
       </div>
     </div>
 
-    <!-- Right: Pro Candlestick + 20/50/200 EMA + Volume Chart -->
+    <!-- Right: Daily / Weekly Multi-Timeframe Chart -->
     <div class="panel">
       <div class="chart-header">
-        <div>
-          <strong id="c-symbol" style="font-size:17px;">Select a Stock</strong>
-          <span id="c-sector" class="badge" style="margin-left:6px;">-</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong id="c-symbol" style="font-size:16px;">Select a Stock</strong>
+          <span id="c-sector" class="badge">-</span>
         </div>
-        <a id="tv-link" href="#" target="_blank" class="tv-btn">Open in TradingView ↗</a>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="tf-group">
+            <button class="tf-btn active" id="tf-daily" onclick="switchTimeframe('D')">Daily</button>
+            <button class="tf-btn" id="tf-weekly" onclick="switchTimeframe('W')">Weekly</button>
+          </div>
+          <a id="tv-link" href="#" target="_blank" class="tv-btn">TradingView ↗</a>
+        </div>
       </div>
-      <div class="legend">
+      <div class="legend" id="chart-legend">
         <span style="color:#2962ff;">● 20 EMA</span>
         <span style="color:#ff9800;">● 50 EMA</span>
         <span style="color:#f23645;">● 200 EMA</span>
@@ -134,12 +162,14 @@
 
   <script>
     let allStocks = [];
-    let currentPreset = 'all';
+    let filteredStocks = [];
+    let activePresets = new Set();
     let selectedSector = 'ALL';
     let sortCol = 'rs_rating';
     let sortAsc = false;
     let watchlist = JSON.parse(localStorage.getItem('mantis_watchlist') || '[]');
-    let selectedSymbol = '';
+    let currentStock = null;
+    let currentTF = 'D';
 
     let chart, candleSeries, ema20Series, ema50Series, ema200Series, volSeries;
 
@@ -160,10 +190,7 @@
       ema50Series = chart.addLineSeries({ color: '#ff9800', lineWidth: 1.5, priceLineVisible: false });
       ema200Series = chart.addLineSeries({ color: '#f23645', lineWidth: 2, priceLineVisible: false });
 
-      volSeries = chart.addHistogramSeries({
-        priceFormat: { type: 'volume' },
-        priceScaleId: '',
-      });
+      volSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
       volSeries.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     }
 
@@ -171,7 +198,16 @@
       const res = await fetch('stocks_data.json?t=' + Date.now());
       const data = await res.json();
       allStocks = data.stocks || [];
-      document.getElementById('updated-time').innerText = "EOD Updated: " + data.updated_at;
+      document.getElementById('updated-time').innerText = "EOD: " + data.updated_at;
+
+      if (data.breadth) {
+        const b = data.breadth;
+        document.getElementById('b-50ema').innerHTML = `<span class="${b.above_50ema_pct >= 50 ? 'green' : 'red'}">${b.above_50ema_pct}%</span>`;
+        document.getElementById('b-200ema').innerHTML = `<span class="${b.above_200ema_pct >= 50 ? 'green' : 'red'}">${b.above_200ema_pct}%</span>`;
+        document.getElementById('b-advdec').innerHTML = `<span class="green">${b.advances}</span> / <span class="red">${b.declines}</span>`;
+      }
+      document.getElementById('b-stage2').innerText = allStocks.filter(s => s.stage2).length;
+
       buildSectorBar();
       renderTable();
       if (allStocks.length > 0) selectStock(allStocks[0]);
@@ -185,14 +221,14 @@
       });
       const sectors = Object.keys(map).map(sec => {
         const avg = map[sec].reduce((a,b)=>a+b,0) / map[sec].length;
-        return { name: sec, avg: avg.toFixed(2) };
+        return { name: sec, count: map[sec].length, avg: avg.toFixed(2) };
       }).sort((a,b) => b.avg - a.avg);
 
       const bar = document.getElementById('sector-bar');
-      bar.innerHTML = `<div class="sector-pill active" onclick="setSector('ALL', this)">All Sectors</div>` +
+      bar.innerHTML = `<div class="sector-pill active" onclick="setSector('ALL', this)">All Sectors (${allStocks.length})</div>` +
         sectors.map(sec => `
           <div class="sector-pill" onclick="setSector('${sec.name}', this)">
-            ${sec.name} <span class="${sec.avg >= 0 ? 'green' : 'red'}">${sec.avg >= 0 ? '+' : ''}${sec.avg}%</span>
+            ${sec.name} (${sec.count}) <span class="${sec.avg >= 0 ? 'green' : 'red'}">${sec.avg >= 0 ? '+' : ''}${sec.avg}%</span>
           </div>
         `).join('');
     }
@@ -204,10 +240,14 @@
       renderTable();
     }
 
-    function setPreset(preset, btn) {
-      currentPreset = preset;
-      document.querySelectorAll('.presets .btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+    function togglePreset(preset, btn) {
+      if (activePresets.has(preset)) {
+        activePresets.delete(preset);
+        btn.classList.remove('active');
+      } else {
+        activePresets.add(preset);
+        btn.classList.add('active');
+      }
       renderTable();
     }
 
@@ -226,10 +266,15 @@
     }
 
     function resetFilters() {
+      activePresets.clear();
+      document.querySelectorAll('.presets .btn').forEach(b => b.classList.remove('active'));
       document.getElementById('search-input').value = '';
+      document.getElementById('min-price').value = 10;
+      document.getElementById('max-price').value = 100000;
       document.getElementById('min-rs').value = 0;
       document.getElementById('min-rsi').value = 0;
       document.getElementById('max-rsi').value = 100;
+      document.getElementById('max-52w').value = 100;
       document.getElementById('above-ema50').checked = false;
       document.getElementById('above-ema200').checked = false;
       renderTable();
@@ -237,73 +282,83 @@
 
     function renderTable() {
       const q = document.getElementById('search-input').value.trim().toUpperCase();
+      const minP = Number(document.getElementById('min-price').value) || 0;
+      const maxP = Number(document.getElementById('max-price').value) || 1000000;
       const minRs = Number(document.getElementById('min-rs').value) || 0;
       const minRsi = Number(document.getElementById('min-rsi').value) || 0;
       const maxRsi = Number(document.getElementById('max-rsi').value) || 100;
+      const max52w = Number(document.getElementById('max-52w').value);
       const ab50 = document.getElementById('above-ema50').checked;
       const ab200 = document.getElementById('above-ema200').checked;
 
-      let list = allStocks.filter(s => {
+      filteredStocks = allStocks.filter(s => {
         if (selectedSector !== 'ALL' && s.sector !== selectedSector) return false;
         if (q && !s.symbol.includes(q)) return false;
+        if (s.close < minP || s.close > maxP) return false;
         if (s.rs_rating < minRs) return false;
         if (s.rsi < minRsi || s.rsi > maxRsi) return false;
+        if (!isNaN(max52w) && s.dist_52w > max52w) return false;
         if (ab50 && s.close <= s.ema_50) return false;
         if (ab200 && s.close <= s.ema_200) return false;
 
-        if (currentPreset === 'stage2') return s.stage2;
-        if (currentPreset === 'rs_leaders') return s.rs_rating >= 80;
-        if (currentPreset === 'pocket_pivot') return s.pocket_pivot;
-        if (currentPreset === 'tight_vcp') return s.tight_vcp;
-        if (currentPreset === 'inside_bar') return s.inside_bar;
-        if (currentPreset === 'vol_surge') return s.vol_ratio >= 1.5;
-        if (currentPreset === 'watchlist') return watchlist.includes(s.symbol);
+        if (activePresets.has('stage2') && !s.stage2) return false;
+        if (activePresets.has('rs_leaders') && s.rs_rating < 80) return false;
+        if (activePresets.has('pocket_pivot') && !s.pocket_pivot) return false;
+        if (activePresets.has('tight_vcp') && !s.tight_vcp) return false;
+        if (activePresets.has('inside_bar') && !s.inside_bar) return false;
+        if (activePresets.has('vol_surge') && s.vol_ratio < 1.5) return false;
+        if (activePresets.has('watchlist') && !watchlist.includes(s.symbol)) return false;
         return true;
       });
 
-      list.sort((a, b) => {
+      filteredStocks.sort((a, b) => {
         let v1 = a[sortCol], v2 = b[sortCol];
         if (typeof v1 === 'string') return sortAsc ? v1.localeCompare(v2) : v2.localeCompare(v1);
         return sortAsc ? v1 - v2 : v2 - v1;
       });
 
-      document.getElementById('stock-count').innerText = `${list.length} / ${allStocks.length} Stocks`;
+      document.getElementById('stock-count').innerText = `${filteredStocks.length} / ${allStocks.length} NSE`;
 
+      const displayList = filteredStocks.slice(0, 300); // Render top 300 for ultra-smooth scrolling
       const tbody = document.getElementById('table-body');
-      tbody.innerHTML = list.map(s => {
+      tbody.innerHTML = displayList.map(s => {
         const isFav = watchlist.includes(s.symbol);
         const rsClass = s.rs_rating >= 80 ? 'rs-high' : (s.rs_rating >= 50 ? 'rs-mid' : 'rs-low');
+        const sel = currentStock && currentStock.symbol === s.symbol ? 'selected' : '';
         return `
-          <tr class="${s.symbol === selectedSymbol ? 'selected' : ''}" onclick='selectStock(${JSON.stringify(s)})'>
+          <tr class="${sel}" onclick="selectBySymbol('${s.symbol}')">
             <td><span class="star ${isFav ? 'fav' : ''}" onclick="toggleWatchlist(event, '${s.symbol}')">${isFav ? '★' : '☆'}</span></td>
-            <td><strong>${s.symbol}</strong><br><span style="font-size:11px;color:#787b86;">${s.sector}</span></td>
+            <td><strong>${s.symbol}</strong><br><span style="font-size:10px;color:#787b86;">${s.sector}</span></td>
             <td>₹${s.close}</td>
             <td class="${s.change_pct >= 0 ? 'green' : 'red'}">${s.change_pct >= 0 ? '+' : ''}${s.change_pct}%</td>
             <td><span class="rs-badge ${rsClass}">${s.rs_rating}</span></td>
             <td>${s.rsi}</td>
             <td>${s.vol_ratio}x</td>
+            <td>-${s.dist_52w}%</td>
           </tr>
         `;
       }).join('');
     }
 
+    function selectBySymbol(sym) {
+      const found = allStocks.find(x => x.symbol === sym);
+      if (found) selectStock(found);
+    }
+
+    function switchTimeframe(tf) {
+      currentTF = tf;
+      document.getElementById('tf-daily').classList.toggle('active', tf === 'D');
+      document.getElementById('tf-weekly').classList.toggle('active', tf === 'W');
+      if (currentStock) renderChartData(currentStock);
+    }
+
     function selectStock(s) {
-      selectedSymbol = s.symbol;
+      currentStock = s;
       document.getElementById('c-symbol').innerText = `${s.symbol} — ₹${s.close}`;
       document.getElementById('c-sector').innerText = s.sector;
       document.getElementById('c-stats').innerText = `RS: ${s.rs_rating} | RSI: ${s.rsi} | 52W High: -${s.dist_52w}%`;
       document.getElementById('tv-link').href = `https://in.tradingview.com/chart/?symbol=NSE%3A${encodeURIComponent(s.symbol)}`;
-
-      candleSeries.setData(s.chart.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close })));
-      ema20Series.setData(s.chart.map(d => ({ time: d.time, value: d.e20 })));
-      ema50Series.setData(s.chart.map(d => ({ time: d.time, value: d.e50 })));
-      ema200Series.setData(s.chart.map(d => ({ time: d.time, value: d.e200 })));
-      volSeries.setData(s.chart.map(d => ({
-        time: d.time,
-        value: d.volume,
-        color: d.close >= d.open ? 'rgba(8,153,129,0.45)' : 'rgba(242,54,69,0.45)'
-      })));
-      chart.timeScale().fitContent();
+      renderChartData(s);
 
       const tags = [];
       if (s.stage2) tags.push('🚀 Stage 2 Uptrend');
@@ -313,6 +368,32 @@
       if (s.inside_bar) tags.push('🕯️ Inside Bar');
       if (s.vol_ratio >= 1.5) tags.push(`⚡ Volume Surge (${s.vol_ratio}x)`);
       document.getElementById('setup-tags').innerHTML = tags.length ? tags.map(t => `<span class="tag">${t}</span>`).join('') : '<span class="tag">Normal Consolidation</span>';
+    }
+
+    function renderChartData(s) {
+      const seriesData = (currentTF === 'W' && s.chart_w && s.chart_w.length) ? s.chart_w : s.chart;
+      candleSeries.setData(seriesData.map(d => ({ time: d.time, open: d.open, high: d.high, low: d.low, close: d.close })));
+      ema20Series.setData(seriesData.map(d => ({ time: d.time, value: d.e20 })));
+      ema50Series.setData(seriesData.map(d => ({ time: d.time, value: d.e50 })));
+      ema200Series.setData(currentTF === 'W' ? [] : seriesData.map(d => ({ time: d.time, value: d.e200 })));
+      volSeries.setData(seriesData.map(d => ({
+        time: d.time,
+        value: d.volume,
+        color: d.close >= d.open ? 'rgba(8,153,129,0.45)' : 'rgba(242,54,69,0.45)'
+      })));
+      chart.timeScale().fitContent();
+    }
+
+    function exportCSV() {
+      const headers = ["Symbol", "Sector", "Close", "Change%", "RS_Rating", "RSI", "Vol_Ratio", "Dist_52W_High%", "Stage2", "Pocket_Pivot", "Tight_VCP"];
+      const rows = filteredStocks.map(s => [s.symbol, s.sector, s.close, s.change_pct, s.rs_rating, s.rsi, s.vol_ratio, s.dist_52w, s.stage2, s.pocket_pivot, s.tight_vcp]);
+      const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `MantisPro_NSE_Scan_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
     }
 
     initChart();
